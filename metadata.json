@@ -1,0 +1,5 @@
+{
+  "name": "Calculadora de Desconto de Cheques",
+  "description": "Uma aplicação para calcular o desconto por antecipação de cheques com uma taxa de 3% ao mês. Permite adicionar múltiplos cheques, visualizar uma tabela detalhada, ver os totais e exportar o resultado para PDF.",
+  "requestFramePermissions": []
+}
