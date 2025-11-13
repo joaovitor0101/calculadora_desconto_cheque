@@ -7,6 +7,7 @@ declare const jspdf: any;
 const App: React.FC = () => {
     const today = new Date().toISOString().split('T')[0];
     const [checks, setChecks] = useState<Check[]>([]);
+    const [selectedCheckIds, setSelectedCheckIds] = useState<number[]>([]);
     const [newCheck, setNewCheck] = useState<NewCheckInput>({
         value: '',
         depositDate: today,
@@ -69,6 +70,28 @@ const App: React.FC = () => {
     
     const handleClearChecks = () => {
         setChecks([]);
+        setSelectedCheckIds([]);
+    };
+
+    const handleDeleteSelectedChecks = () => {
+        setChecks(prevChecks => prevChecks.filter(check => !selectedCheckIds.includes(check.id)));
+        setSelectedCheckIds([]);
+    };
+
+    const handleSelectCheck = (id: number) => {
+        setSelectedCheckIds(prevSelected =>
+            prevSelected.includes(id)
+                ? prevSelected.filter(checkId => checkId !== id)
+                : [...prevSelected, id]
+        );
+    };
+
+    const handleSelectAllChecks = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.checked) {
+            setSelectedCheckIds(checks.map(check => check.id));
+        } else {
+            setSelectedCheckIds([]);
+        }
     };
 
     const totals = useMemo(() => {
@@ -186,6 +209,15 @@ const App: React.FC = () => {
                             <table className="min-w-full divide-y divide-gray-200">
                                 <thead className="bg-gray-50">
                                     <tr>
+                                        <th className="px-4 py-3">
+                                             <input
+                                                type="checkbox"
+                                                className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                                                checked={checks.length > 0 && selectedCheckIds.length === checks.length}
+                                                onChange={handleSelectAllChecks}
+                                                aria-label="Selecionar todos os cheques"
+                                            />
+                                        </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor do Cheque</th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data de Depósito</th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data de Vencimento</th>
@@ -197,11 +229,20 @@ const App: React.FC = () => {
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {checks.length === 0 ? (
                                         <tr>
-                                            <td colSpan={6} className="px-6 py-4 text-center text-gray-500">Nenhum cheque adicionado ainda.</td>
+                                            <td colSpan={7} className="px-6 py-4 text-center text-gray-500">Nenhum cheque adicionado ainda.</td>
                                         </tr>
                                     ) : (
                                         checks.map(check => (
-                                            <tr key={check.id}>
+                                            <tr key={check.id} className={selectedCheckIds.includes(check.id) ? 'bg-teal-50' : ''}>
+                                                <td className="px-4 py-4 whitespace-nowrap">
+                                                    <input
+                                                        type="checkbox"
+                                                        className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                                                        checked={selectedCheckIds.includes(check.id)}
+                                                        onChange={() => handleSelectCheck(check.id)}
+                                                        aria-label={`Selecionar cheque no valor de ${formatCurrency(check.value)}`}
+                                                    />
+                                                </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{formatCurrency(check.value)}</td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(check.depositDate)}</td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(check.dueDate)}</td>
@@ -215,12 +256,12 @@ const App: React.FC = () => {
                                 {checks.length > 0 && (
                                     <tfoot className="bg-gray-100">
                                         <tr>
-                                            <td className="px-6 py-3 text-left text-sm font-bold text-gray-700 uppercase" colSpan={4}>Totais</td>
+                                            <td className="px-6 py-3 text-left text-sm font-bold text-gray-700 uppercase" colSpan={5}>Totais</td>
                                             <td className="px-6 py-3 text-right text-sm font-bold text-red-700">{formatCurrency(totals.discount)}</td>
                                             <td className="px-6 py-3 text-right text-sm font-bold text-green-700">{formatCurrency(totals.net)}</td>
                                         </tr>
                                          <tr>
-                                            <td className="px-6 py-1 text-left text-xs font-semibold text-gray-600 uppercase" colSpan={4}>Valor Bruto Total</td>
+                                            <td className="px-6 py-1 text-left text-xs font-semibold text-gray-600 uppercase" colSpan={5}>Valor Bruto Total</td>
                                             <td className="px-6 py-1 text-right text-sm font-bold text-gray-800" colSpan={2}>{formatCurrency(totals.gross)}</td>
                                         </tr>
                                     </tfoot>
@@ -229,6 +270,11 @@ const App: React.FC = () => {
                         </div>
                          {checks.length > 0 && (
                              <div className="mt-6 flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-4">
+                                {selectedCheckIds.length > 0 && (
+                                     <button onClick={handleDeleteSelectedChecks} className="bg-yellow-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400 transition duration-150 ease-in-out">
+                                        Apagar Selecionados ({selectedCheckIds.length})
+                                    </button>
+                                )}
                                 <button onClick={handleClearChecks} className="bg-red-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-400 transition duration-150 ease-in-out">
                                     Limpar Tudo
                                 </button>
